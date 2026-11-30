@@ -15,6 +15,7 @@ router = APIRouter(prefix="/api/users", tags=["users"])
 
 @router.post(
     "/register",
+    operation_id="registerUser",
     response_model=UserResponse,
     status_code=201,
     summary="Регистрация нового пользователя",
@@ -39,6 +40,7 @@ def register(data: UserRegisterRequest, db: Session = Depends(get_db)):
 
 @router.post(
     "/login",
+    operation_id="loginUser",
     response_model=MessageResponse,
     summary="Аутентификация (вход)",
     description=(
@@ -47,7 +49,7 @@ def register(data: UserRegisterRequest, db: Session = Depends(get_db)):
         "Эта cookie даёт доступ к методам создателя: создание, публикация, удаление, лайк."
     ),
 )
-def login(data: UserLoginRequest, response: Response, db: Session = Depends(get_db)):
+def login(data: UserLoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == data.username).first()
     if not user or not verify_password(data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Неверное имя пользователя или пароль")
@@ -57,6 +59,7 @@ def login(data: UserLoginRequest, response: Response, db: Session = Depends(get_
         key=SESSION_COOKIE_NAME,
         value=session_id,
         httponly=True,
+        secure=request.url.scheme == "https",
         samesite="lax",
         max_age=SESSION_TTL_SECONDS,
     )
@@ -65,6 +68,7 @@ def login(data: UserLoginRequest, response: Response, db: Session = Depends(get_
 
 @router.post(
     "/logout",
+    operation_id="logoutUser",
     response_model=MessageResponse,
     summary="Деавторизация (выход)",
     description="Удаляет сессию из Redis и очищает cookie session_id.",

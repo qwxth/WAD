@@ -7,6 +7,7 @@ get_current_user_optional - необязательная (None, если гос�
                             используется в GET-методах чтения, доступных без логина
 """
 import hashlib
+import os
 import secrets
 from pathlib import Path
 from typing import Optional
@@ -22,7 +23,7 @@ from data.models import User
 SESSION_COOKIE_NAME = "session_id"
 SESSION_TTL_SECONDS = 60 * 60 * 24  # 24 часа
 
-redis_client = redis.Redis(host="localhost", port=6379, db=0, decode_responses=True)
+redis_client = redis.Redis.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
 
 # Lua-скрипт выполняется внутри Redis атомарно: читает user_id по ключу сессии
 # и в том же вызове продлевает TTL. Если ключа нет (сессия истекла или удалена),
@@ -38,7 +39,7 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    return hash_password(password) == password_hash
+    return bool(password_hash) and secrets.compare_digest(hash_password(password), password_hash)
 
 
 def create_session(user_id: int) -> str:

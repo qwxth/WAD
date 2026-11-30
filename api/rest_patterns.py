@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
@@ -44,6 +45,7 @@ def _enrich_pattern(pattern: LoadPattern, db: Session, current_user: Optional[Us
         "base_cpu_cores": pattern.base_cpu_cores,
         "base_ram_gb": pattern.base_ram_gb,
         "created_at": pattern.created_at,
+        "published_at": pattern.published_at,
         "creator_id": pattern.creator_id,
         "likes_count": likes_count,
         "is_owner": is_owner,
@@ -54,7 +56,7 @@ def _enrich_pattern(pattern: LoadPattern, db: Session, current_user: Optional[Us
 # ========== ПУБЛИЧНЫЕ МЕТОДЫ ЧТЕНИЯ (доступны без авторизации) ==========
 
 @router.get(
-    "", response_model=PatternListResponse,
+    "", response_model=PatternListResponse, operation_id="listPatterns",
     summary="Список опубликованных паттернов",
     description="Доступно без авторизации. Если пользователь авторизован - в ответе проставляется is_owner.",
 )
@@ -83,7 +85,7 @@ def list_patterns(
 
 
 @router.get(
-    "/feed", response_model=PatternResponse,
+    "/feed", response_model=PatternResponse, operation_id="readPatternFeed",
     summary="Лента (всегда одна запись)",
     description="Доступно без авторизации. another=1 возвращает следующую запись после current_id.",
 )
@@ -107,7 +109,7 @@ def feed_patterns(
 
 
 @router.get(
-    "/draft", response_model=PatternResponse,
+    "/draft", response_model=PatternResponse, operation_id="getPatternDraft",
     summary="Получить свой черновик",
     description="Требуется авторизация - черновик привязан к конкретному пользователю.",
 )
@@ -125,7 +127,7 @@ def get_draft(
 
 
 @router.get(
-    "/{pattern_id}", response_model=PatternResponse,
+    "/{pattern_id}", response_model=PatternResponse, operation_id="getPattern",
     summary="Получить паттерн по ID (или следующий через next=true)",
     description="Доступно без авторизации для опубликованных записей. Чужой черновик недоступен.",
 )
@@ -163,7 +165,7 @@ def get_pattern(
 # ========== МЕТОДЫ СОЗДАТЕЛЯ (требуют авторизацию) ==========
 
 @router.post(
-    "", response_model=PatternResponse, status_code=201,
+    "", response_model=PatternResponse, status_code=201, operation_id="createPatternDraft",
     summary="Создать черновик паттерна",
     description="Требуется авторизация. creator_id проставляется автоматически из сессии, с клиента не принимается.",
 )
@@ -216,7 +218,7 @@ async def create_pattern(
 
 
 @router.put(
-    "/{pattern_id}/publish", response_model=PatternResponse,
+    "/{pattern_id}/publish", response_model=PatternResponse, operation_id="publishPattern",
     summary="Опубликовать черновик (draft -> published)",
     description="Требуется авторизация. Без сессии - 401. Если паттерн чужой - 403.",
 )
@@ -248,6 +250,7 @@ def publish_pattern(
     )
     pattern.average_request_count = data.requests_per_second
     pattern.status = PatternStatus.published
+    pattern.published_at = datetime.utcnow()
 
     db.commit()
     db.refresh(pattern)
@@ -255,7 +258,7 @@ def publish_pattern(
 
 
 @router.delete(
-    "/{pattern_id}", response_model=MessageResponse,
+    "/{pattern_id}", response_model=MessageResponse, operation_id="deletePattern",
     summary="Удалить паттерн (soft delete)",
     description="Требуется авторизация. Удалять можно только свои паттерны.",
 )
@@ -278,7 +281,7 @@ def delete_pattern(
 
 
 @router.post(
-    "/{pattern_id}/like", response_model=MessageResponse,
+    "/{pattern_id}/like", response_model=MessageResponse, operation_id="likePattern",
     summary="Поставить/убрать лайк",
     description="Требуется авторизация. value=1 ставит лайк, value=0 убирает.",
 )

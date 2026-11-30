@@ -1,3 +1,4 @@
+import os
 import uuid
 import re
 import json
@@ -5,11 +6,11 @@ from io import BytesIO
 from minio import Minio
 from minio.error import S3Error
 
-MINIO_ENDPOINT = "localhost:9000"
-MINIO_ACCESS_KEY = "root"
-MINIO_SECRET_KEY = "rootpassword"
-MINIO_BUCKET = "load-patterns"
-MINIO_PUBLIC_URL = "http://localhost:9000"
+MINIO_ENDPOINT = os.environ.get("MINIO_ENDPOINT", "localhost:9000")
+MINIO_ACCESS_KEY = os.environ.get("MINIO_ACCESS_KEY", "root")
+MINIO_SECRET_KEY = os.environ.get("MINIO_SECRET_KEY", "rootpassword")
+MINIO_BUCKET = os.environ.get("MINIO_BUCKET", "load-patterns")
+MINIO_PUBLIC_URL = os.environ.get("MINIO_PUBLIC_URL", "http://localhost:9000").rstrip("/")
 
 minio_client = Minio(
     MINIO_ENDPOINT,

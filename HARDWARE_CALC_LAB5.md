@@ -15,11 +15,11 @@
 
 | Таблица | Состав строки | Размер |
 | --- | --- | ---: |
-| `load_patterns` | `id`, `expected_request_count`, `average_request_count`, `requests_per_second`, `duration_hours`, `base_cpu_cores`, `base_ram_gb`, `creator_id` по 4; `peak_multiplier` 8; `status` 4; `created_at`, `updated_at` по 8; `pattern_name` 400; `pattern_code` 200; `use_case` 800; `image_url`, `video_url` по 2000; `description` 2000 | 7460 |
+| `load_patterns` | `id`, `expected_request_count`, `average_request_count`, `requests_per_second`, `duration_hours`, `base_cpu_cores`, `base_ram_gb`, `creator_id` по 4; `peak_multiplier` 8; `status` 4; `created_at`, `updated_at`, `published_at` по 8; `pattern_name` 400; `pattern_code` 200; `use_case` 800; `image_url`, `video_url` по 2000; `description` 2000 | 7468 |
 | `pattern_likes` | `id`, `user_id`, `pattern_id` по 4; `created_at` 8 | 20 |
 | `users` | `id` 4; `username` 200; `email` 400; `password_hash` 1020; `created_at` 8 | 1632 |
 
-- Паттерн с тремя лайками: `7460 + 3 × 20 = 7520` байт. В год `250 × 365 = 91 250` паттернов, около `0,639` ГиБ полезных данных.
-- БД за 5 лет: `2 × (5 × 91 250 × 7520 + 250 × 1632) / 1024³ ≈ 6,39` ГиБ. Гости без регистрации строк в `users` не создают.
+- Паттерн с тремя лайками: `7468 + 3 × 20 = 7528` байт. В год `250 × 365 = 91 250` паттернов, около `0,640` ГиБ полезных данных.
+- БД за 5 лет: `2 × (5 × 91 250 × 7528 + 250 × 1632) / 1024³ ≈ 6,40` ГиБ. Гости без регистрации строк в `users` не создают.
 - MinIO за 5 лет: `250 × 365 × 5 × (1 + 5) / 1024 ≈ 2673,34` ГиБ при среднем фото 1 МиБ и видео 5 МиБ.
-- С 30 ГиБ для ОС и программ: `6,39 + 2673,34 + 30 ≈ 2709,73` ГиБ, около 2,91 ТБ. Для пятилетнего сценария выбран диск 4 ТБ, резервные копии хранятся отдельно.
+- С 30 ГиБ для ОС и программ: `6,40 + 2673,34 + 30 ≈ 2709,74` ГиБ, около 2,91 ТБ. Для пятилетнего сценария выбран диск 4 ТБ, резервные копии хранятся отдельно.

@@ -68,27 +68,35 @@
 
   const userId = column(userEntity, 'id', 'INTEGER', { primaryKey: true });
   column(userEntity, 'username', 'VARCHAR', { length: '50', unique: true });
-  column(userEntity, 'password_hash', 'VARCHAR', { length: '255', nullable: true });
+  column(userEntity, 'password_hash', 'VARCHAR', { length: '255' });
   column(userEntity, 'email', 'VARCHAR', { length: '100', unique: true });
   const patternId = column(patternEntity, 'id', 'INTEGER', { primaryKey: true });
   column(patternEntity, 'pattern_name', 'VARCHAR', { length: '100' });
+  column(patternEntity, 'pattern_code', 'VARCHAR', { length: '50' });
+  column(patternEntity, 'use_case', 'VARCHAR', { length: '200', nullable: true });
   column(patternEntity, 'description', 'TEXT', { nullable: true });
   column(patternEntity, 'requests_per_second', 'INTEGER', { nullable: true });
   column(patternEntity, 'peak_multiplier', 'DOUBLE PRECISION', { nullable: true });
   column(patternEntity, 'duration_hours', 'INTEGER', { nullable: true });
+  column(patternEntity, 'expected_request_count', 'INTEGER', { nullable: true });
+  column(patternEntity, 'average_request_count', 'INTEGER', { nullable: true });
+  column(patternEntity, 'base_cpu_cores', 'INTEGER', { nullable: true });
+  column(patternEntity, 'base_ram_gb', 'INTEGER', { nullable: true });
   column(patternEntity, 'image_url', 'VARCHAR', { length: '500', nullable: true });
   column(patternEntity, 'video_url', 'VARCHAR', { length: '500', nullable: true });
   column(patternEntity, 'status', 'patternstatus');
   column(patternEntity, 'creator_id', 'INTEGER', { referenceTo: userId });
   column(patternEntity, 'created_at', 'TIMESTAMP', { nullable: true });
+  column(patternEntity, 'updated_at', 'TIMESTAMP', { nullable: true });
+  column(patternEntity, 'published_at', 'TIMESTAMP', { nullable: true });
   column(likeEntity, 'id', 'INTEGER', { primaryKey: true });
   column(likeEntity, 'user_id', 'INTEGER', { referenceTo: userId });
   column(likeEntity, 'pattern_id', 'INTEGER', { referenceTo: patternId });
   likeEntity.documentation = 'Одна отметка на пару user_id и pattern_id.';
 
-  const erPattern = shape(er, 'ERDEntityView', patternEntity, [24, 24, 350, 242], 16, true);
-  const erLike = shape(er, 'ERDEntityView', likeEntity, [486, 24, 256, 85], 16, true);
-  const erUser = shape(er, 'ERDEntityView', userEntity, [486, 197, 256, 104], 16, true);
+  const erPattern = shape(er, 'ERDEntityView', patternEntity, [24, 24, 440, 420], 16, true);
+  const erLike = shape(er, 'ERDEntityView', likeEntity, [571, 24, 256, 85], 16, true);
+  const erUser = shape(er, 'ERDEntityView', userEntity, [571, 197, 256, 104], 16, true);
 
   function erLink(one, many, positions) {
     const relationship = model('ERDRelationship', '', one.model);
@@ -97,9 +105,9 @@
     return edge(er, 'ERDRelationshipView', relationship, one, many, positions, type.EdgeView.LS_RECTILINEAR);
   }
 
-  erLink(erPattern, erLike, [[374, 66], [486, 66]]);
-  erLink(erUser, erLike, [[614, 197], [614, 109]]);
-  erLink(erUser, erPattern, [[486, 228], [374, 228]]);
+  erLink(erPattern, erLike, [[464, 66], [571, 66]]);
+  erLink(erUser, erLike, [[699, 197], [699, 109]]);
+  erLink(erUser, erPattern, [[571, 228], [464, 228]]);
 
   const frontend = model('UMLPackage', 'Фронтенд', root);
   const web = model('UMLPackage', 'Веб-сервис', root);
@@ -132,7 +140,7 @@
     ['Плитка всех паттернов нагрузки', 36, 202],
     ['Лента паттернов нагрузки', 248, 191],
     ['Добавление паттерна нагрузки', 449, 226],
-    ['Регистрация пользователя', 689, 244]
+    ['Вход и регистрация', 689, 244]
   ].map(([name, x, width]) => classBox(model('UMLClass', name, frontend), layers[0],
     [x, 76, width, 91], { wrap: true }));
   const patterns = model('UMLClass', 'Домен паттернов /api/load_patterns', web);
@@ -275,6 +283,25 @@
   }
 
   const payload = JSON.parse(app.repository.writeObject(root));
+  function compactViews(value, factor) {
+    if (!value || typeof value !== 'object') return;
+    if (typeof value.top === 'number') value.top *= factor;
+    if (typeof value.height === 'number' && value.height >= 40) value.height *= factor;
+    if (typeof value.points === 'string') {
+      value.points = value.points.split(';').map(point => {
+        const [x, y] = point.split(':');
+        return x + ':' + Number(y) * factor;
+      }).join(';');
+    }
+    for (const child of Object.values(value)) compactViews(child, factor);
+  }
+  function compactDiagrams(value) {
+    if (!value || typeof value !== 'object') return;
+    if (value._type === 'UMLClassDiagram') compactViews(value.ownedViews, 0.82);
+    if (value._type === 'UMLSequenceDiagram') compactViews(value.ownedViews, 0.75);
+    for (const child of Object.values(value)) compactDiagrams(child);
+  }
+  compactDiagrams(payload);
   delete payload._parent;
   const imported = app.project.importFromJson(project, payload);
   app.preferences.set('diagramEditor.showGrid', false);

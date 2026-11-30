@@ -1,3 +1,5 @@
+from secrets import token_urlsafe
+from api.auth import hash_password
 from data.database import SessionLocal
 from data.models import User, LoadPattern, PatternLike, PatternStatus
 from datetime import datetime
@@ -12,9 +14,10 @@ def init_data():
     db.commit()
     
     # Создаем пользователей
-    user1 = User(username="admin", email="admin@loadforecast.com")
-    user2 = User(username="user1", email="user1@loadforecast.com")
-    user3 = User(username="user2", email="user2@loadforecast.com")
+    user1, user2, user3 = [
+        User(username=name, email=f"{name}@loadforecast.com", password_hash=hash_password(token_urlsafe(24)))
+        for name in ("admin", "user1", "user2")
+    ]
     
     db.add_all([user1, user2, user3])
     db.commit()
@@ -24,6 +27,7 @@ def init_data():
         pattern_name="Равномерная нагрузка",
         pattern_code="uniform",
         status=PatternStatus.published,
+        published_at=datetime.utcnow(),
         requests_per_second=500,
         peak_multiplier=1.0,
         duration_hours=24,
@@ -42,6 +46,7 @@ def init_data():
         pattern_name="Пиковая нагрузка",
         pattern_code="peak",
         status=PatternStatus.published,
+        published_at=datetime.utcnow(),
         requests_per_second=2000,
         peak_multiplier=5.0,
         duration_hours=4,
@@ -60,6 +65,7 @@ def init_data():
         pattern_name="Растущая нагрузка",
         pattern_code="growing",
         status=PatternStatus.published,
+        published_at=datetime.utcnow(),
         requests_per_second=300,
         peak_multiplier=2.5,
         duration_hours=168,

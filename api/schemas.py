@@ -54,6 +54,7 @@ class PatternResponse(BaseModel):
     base_cpu_cores: Optional[int]
     base_ram_gb: Optional[int]
     created_at: datetime
+    published_at: datetime | None = None
     creator_id: int
     likes_count: int = 0
     is_owner: int = 0
