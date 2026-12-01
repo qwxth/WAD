@@ -69,3 +69,19 @@ class PatternLike(Base):
 
     user = relationship("User", back_populates="likes")
     pattern = relationship("LoadPattern", back_populates="likes")
+
+
+class PatternAttribute(Base):
+    __tablename__ = "pattern_attributes"
+    __table_args__ = (UniqueConstraint("name", name="uq_pattern_attribute_name"),)
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), nullable=False)
+
+
+class PatternAttributeValue(Base):
+    __tablename__ = "pattern_attribute_values"
+
+    pattern_id = Column(Integer, ForeignKey("load_patterns.id"), primary_key=True)
+    attribute_id = Column(Integer, ForeignKey("pattern_attributes.id"), primary_key=True)
+    value = Column(String(500), nullable=False)

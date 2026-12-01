@@ -69,6 +69,17 @@ class PatternListResponse(BaseModel):
     total: int
 
 
+class PatternAttributeResponse(BaseModel):
+    attribute_id: int
+    name: str
+    value: str | None
+
+
+class PatternAttributeChange(BaseModel):
+    attribute_id: int = Field(gt=0)
+    value: str | None = Field(max_length=500)
+
+
 class LikeRequest(BaseModel):
     value: int = Field(..., ge=0, le=1)
 

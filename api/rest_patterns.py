@@ -2,14 +2,15 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
+from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
 from data.database import get_db
-from data.models import LoadPattern, PatternLike, PatternStatus, User
+from data.models import LoadPattern, PatternAttribute, PatternAttributeValue, PatternLike, PatternStatus, User
 from data.minio_client import upload_file, generate_latin_filename
 from api.schemas import (
     PatternResponse, PatternListResponse, PatternPublishRequest,
-    LikeRequest, MessageResponse
+    LikeRequest, MessageResponse, PatternAttributeChange, PatternAttributeResponse
 )
 from api.auth import get_current_user, get_current_user_optional
 
@@ -150,16 +151,95 @@ def get_pattern(
             raise HTTPException(status_code=404, detail="Нет опубликованных паттернов")
         return _enrich_pattern(pattern, db, current_user)
 
+    return _enrich_pattern(_get_visible_pattern(db, pattern_id, current_user), db, current_user)
+
+
+def _get_visible_pattern(db: Session, pattern_id: int, current_user: User | None) -> LoadPattern:
     pattern = db.query(LoadPattern).filter(
         LoadPattern.id == pattern_id,
         LoadPattern.status != PatternStatus.deleted
     ).first()
     if not pattern:
         raise HTTPException(status_code=404, detail="Паттерн не найден")
-    if pattern.status == PatternStatus.draft:
-        if current_user is None or pattern.creator_id != current_user.id:
-            raise HTTPException(status_code=403, detail="Нет доступа к чужому черновику")
-    return _enrich_pattern(pattern, db, current_user)
+    if pattern.status == PatternStatus.draft and (current_user is None or pattern.creator_id != current_user.id):
+        raise HTTPException(status_code=403, detail="Нет доступа к чужому черновику")
+    return pattern
+
+
+def _attribute_values(db: Session, pattern_id: int) -> list[PatternAttributeResponse]:
+    rows = db.query(PatternAttribute.id, PatternAttribute.name, PatternAttributeValue.value).outerjoin(
+        PatternAttributeValue,
+        and_(
+            PatternAttributeValue.attribute_id == PatternAttribute.id,
+            PatternAttributeValue.pattern_id == pattern_id,
+        ),
+    ).order_by(PatternAttribute.id).all()
+    return [PatternAttributeResponse(attribute_id=id_, name=name, value=value) for id_, name, value in rows]
+
+
+@router.get(
+    "/{pattern_id}/attributes",
+    response_model=list[PatternAttributeResponse],
+    operation_id="getPatternAttributes",
+    summary="Дополнительные атрибуты паттерна",
+    description="Каждое определение атрибута возвращается для любого доступного паттерна. У незаполненного атрибута value равно null.",
+)
+def get_pattern_attributes(
+    pattern_id: int,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_current_user_optional),
+):
+    _get_visible_pattern(db, pattern_id, current_user)
+    return _attribute_values(db, pattern_id)
+
+
+@router.patch(
+    "/{pattern_id}/attributes",
+    response_model=list[PatternAttributeResponse],
+    operation_id="updatePatternAttributes",
+    summary="Изменить значения атрибутов своего паттерна",
+    description="Передайте изменённые значения. null или пустая строка очищает значение, сохраняя определение атрибута.",
+)
+def update_pattern_attributes(
+    pattern_id: int,
+    changes: list[PatternAttributeChange],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    pattern = db.query(LoadPattern).filter(
+        LoadPattern.id == pattern_id,
+        LoadPattern.status != PatternStatus.deleted,
+    ).with_for_update().first()
+    if not pattern:
+        raise HTTPException(status_code=404, detail="Паттерн не найден")
+    if pattern.creator_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Только владелец может менять атрибуты паттерна")
+
+    updates = {change.attribute_id: (change.value or "").strip() for change in changes}
+    if len(updates) != len(changes):
+        raise HTTPException(status_code=422, detail="Атрибут указан несколько раз")
+    known_ids = {id_ for (id_,) in db.query(PatternAttribute.id).filter(PatternAttribute.id.in_(updates)).all()}
+    if updates.keys() - known_ids:
+        raise HTTPException(status_code=422, detail="Атрибут не найден")
+
+    existing = {
+        row.attribute_id: row
+        for row in db.query(PatternAttributeValue).filter(
+            PatternAttributeValue.pattern_id == pattern_id,
+            PatternAttributeValue.attribute_id.in_(updates),
+        )
+    }
+    for attribute_id, value in updates.items():
+        row = existing.get(attribute_id)
+        if not value:
+            if row is not None:
+                db.delete(row)
+        elif row is None:
+            db.add(PatternAttributeValue(pattern_id=pattern_id, attribute_id=attribute_id, value=value))
+        else:
+            row.value = value
+    db.commit()
+    return _attribute_values(db, pattern_id)
 
 
 # ========== МЕТОДЫ СОЗДАТЕЛЯ (требуют авторизацию) ==========
