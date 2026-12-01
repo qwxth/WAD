@@ -1,5 +1,5 @@
 venv/
 __pycache__/
 cookies.txt
-frontend/node_modules/
-frontend/dist/
+output/*_к_сдаче.zip
+output/*_к_сдаче/

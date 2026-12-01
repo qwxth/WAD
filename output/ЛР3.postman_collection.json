@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ЛР3 LoadForecast",
-    "description": "Десять запросов для ветки lab3-web-service. Запуск из корня WAD для чтения файлов static. Задайте demo_password длиной от 6 символов. Подготовьте опубликованные паттерны и проверьте отсутствие черновика у учебного пользователя.",
+    "description": "Десять запросов для ветки lab3-web-service. При запуске из корня WAD используются файлы static. В Postman Desktop при необходимости выберите фото и видео в Body → form-data. Подготовьте не менее двух опубликованных паттернов, один из них с RPS от 100 до 1000, и проверьте отсутствие черновика у учебного пользователя. Если demo_password пуст, запрос регистрации создаст временный пароль для двух последних запросов.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -31,7 +31,6 @@
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "const data = pm.response.json();",
               "pm.test(\"Паттерны опубликованы и соблюдают диапазон RPS\", () => { pm.expect(data.items.length).to.be.greaterThan(0); data.items.forEach(p => { pm.expect(p.status).to.eql(\"published\"); pm.expect(p.requests_per_second).to.be.within(100, 1000) }); });",
-              "pm.collectionVariables.set(\"first_id\", data.items[0].id)",
               "console.log(JSON.stringify({total: data.total, items: data.items.map(p => ({id:p.id, pattern_name:p.pattern_name, requests_per_second:p.requests_per_second, status:p.status}))}));"
             ]
           }
@@ -155,6 +154,7 @@
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "const data = pm.response.json();",
               "pm.test(\"В ответе один опубликованный объект\", () => { pm.expect(data).to.be.an(\"object\"); pm.expect(data.status).to.eql(\"published\"); });",
+              "pm.collectionVariables.set(\"first_id\", data.id);",
               "console.log(JSON.stringify({id:data.id, pattern_name:data.pattern_name, is_liked:data.is_liked}));"
             ]
           }
@@ -252,7 +252,7 @@
         "url": "{{base_url}}/api/users/register",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"wad_demo_{{$timestamp}}\",\n  \"email\": \"wad.demo.{{$timestamp}}@example.org\",\n  \"password\": \"{{demo_password}}\"\n}",
+          "raw": "{\n  \"username\": \"wad_demo_{{demo_account_suffix}}\",\n  \"email\": \"wad.demo.{{demo_account_suffix}}@example.org\",\n  \"password\": \"{{registered_password}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -261,6 +261,18 @@
         }
       },
       "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const suffix = pm.variables.replaceIn('{{$guid}}').replace(/-/g, '');",
+              "pm.variables.set('demo_account_suffix', suffix);",
+              "const password = pm.variables.get('demo_password') || pm.variables.replaceIn('{{$guid}}');",
+              "pm.collectionVariables.set('registered_password', password);"
+            ]
+          }
+        },
         {
           "listen": "test",
           "script": {
@@ -289,7 +301,7 @@
         "url": "{{base_url}}/api/users/login",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"{{registered_username}}\",\n  \"password\": \"{{demo_password}}\"\n}",
+          "raw": "{\n  \"username\": \"{{registered_username}}\",\n  \"password\": \"{{registered_password}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
