@@ -2443,7 +2443,7 @@
                     "reference": {
                       "$ref": "AAAAAAGh5ZLtxt1dnu0="
                     },
-                    "multiplicity": "1"
+                    "multiplicity": "0..*"
                   },
                   "end2": {
                     "_type": "UMLAssociationEnd",
@@ -7862,8 +7862,8 @@
                   "top": 786,
                   "width": 8.34228515625,
                   "height": 15,
-                  "alpha": -0.5235987755982988,
-                  "distance": 18,
+                  "alpha": 1.05,
+                  "distance": 22,
                   "hostEdge": {
                     "$ref": "AAAAAAGh5ZLtx92kQ+I="
                   },
@@ -7936,8 +7936,8 @@
                   "top": 786,
                   "width": 22.5146484375,
                   "height": 15,
-                  "alpha": 0.5235987755982988,
-                  "distance": 18,
+                  "alpha": 1.05,
+                  "distance": 22,
                   "hostEdge": {
                     "$ref": "AAAAAAGh5ZLtx92kQ+I="
                   },
@@ -8182,8 +8182,8 @@
                   "top": 786,
                   "width": 22.5146484375,
                   "height": 15,
-                  "alpha": -0.5235987755982988,
-                  "distance": 18,
+                  "alpha": 1.05,
+                  "distance": 22,
                   "hostEdge": {
                     "$ref": "AAAAAAGh5ZLtx92zLw4="
                   },
@@ -8256,8 +8256,8 @@
                   "top": 786,
                   "width": 8.34228515625,
                   "height": 15,
-                  "alpha": 0.5235987755982988,
-                  "distance": 18,
+                  "alpha": 1.05,
+                  "distance": 22,
                   "hostEdge": {
                     "$ref": "AAAAAAGh5ZLtx92zLw4="
                   },
@@ -8632,7 +8632,7 @@
                 "$ref": "AAAAAAGh5ZLtxt1exgM="
               },
               "lineStyle": 2,
-              "points": "105:712;105:752;377:752;377:712",
+              "points": "132:712;132:752;377:752;377:712",
               "showVisibility": true,
               "nameLabel": {
                 "$ref": "AAAAAAGh5ZLtyN3DU34="
@@ -10444,7 +10444,7 @@
                 "$ref": "AAAAAAGh5ZLtxt1exgM="
               },
               "lineStyle": 1,
-              "points": "105:712;105:779;707:779;707:712",
+              "points": "78:712;78:779;707:779;707:712",
               "showVisibility": true,
               "nameLabel": {
                 "$ref": "nikWR1RWTFOb/bA1cy6Evg=="
@@ -10634,8 +10634,8 @@
                   "top": 786,
                   "width": 8.34228515625,
                   "height": 15,
-                  "alpha": -0.5235987755982988,
-                  "distance": 18,
+                  "alpha": 1.05,
+                  "distance": 22,
                   "hostEdge": {
                     "$ref": "u9qk2NuhRfiKCVdu9+ZHWw=="
                   },
@@ -10708,8 +10708,8 @@
                   "top": 786,
                   "width": 22.5146484375,
                   "height": 15,
-                  "alpha": 0.5235987755982988,
-                  "distance": 18,
+                  "alpha": 1.05,
+                  "distance": 22,
                   "hostEdge": {
                     "$ref": "u9qk2NuhRfiKCVdu9+ZHWw=="
                   },
@@ -29004,7 +29004,7 @@
               "_parent": {
                 "$ref": "AAAAAAGiLr1UJZ4eDMc="
               },
-              "name": "iPhone · IPv4 по DHCP",
+              "name": "iPhone · 192.168.1.4 (DHCP)",
               "ownedElements": [
                 {
                   "_type": "UMLComponent",
@@ -29073,7 +29073,7 @@
                   }
                 }
               ],
-              "documentation": "Уточнить модель и IPv4 на iPhone в настройках Wi-Fi при наглядном показе."
+              "documentation": "IPv4 телефона при проверке LAN — 192.168.1.4. Адрес выдаётся по DHCP. Точная модель указана в настройках самого устройства."
             },
             {
               "_type": "UMLNode",
