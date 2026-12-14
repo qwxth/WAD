@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
@@ -10,11 +11,12 @@ from data.models import LoadPattern, PatternAttribute, PatternAttributeValue, Pa
 from data.minio_client import upload_file, generate_latin_filename
 from api.schemas import (
     PatternResponse, PatternListResponse, PatternPublishRequest,
-    LikeRequest, MessageResponse, PatternAttributeChange, PatternAttributeResponse
+    LikeRequest, MessageResponse, PatternAttributeChange, PatternAttributeResponse,
 )
 from api.auth import get_current_user, get_current_user_optional
 
 router = APIRouter(prefix="/api/load_patterns", tags=["load_patterns"])
+_attribute_changes_json = TypeAdapter(list[PatternAttributeChange])
 
 
 def _enrich_pattern(pattern: LoadPattern, db: Session, current_user: Optional[User]) -> dict:
@@ -35,6 +37,7 @@ def _enrich_pattern(pattern: LoadPattern, db: Session, current_user: Optional[Us
         "pattern_code": pattern.pattern_code,
         "status": pattern.status.value,
         "expected_request_count": pattern.expected_request_count,
+        "request_count_stddev": pattern.request_count_stddev,
         "average_request_count": pattern.average_request_count,
         "requests_per_second": pattern.requests_per_second,
         "peak_multiplier": pattern.peak_multiplier,
@@ -88,25 +91,33 @@ def list_patterns(
 @router.get(
     "/feed", response_model=PatternResponse, operation_id="readPatternFeed",
     summary="Лента (всегда одна запись)",
-    description="Доступно без авторизации. another=1 возвращает следующую запись после current_id.",
+    description="Без id возвращает первую запись, с id — выбранную, с id и next=true — следующую.",
 )
 def feed_patterns(
-    current_id: Optional[int] = Query(None, description="ID последней показанной записи"),
-    another: int = Query(0, ge=0, le=1, description="1 - показать другую запись"),
+    id: int | None = Query(None, gt=0, description="ID опубликованного паттерна"),
+    next: bool = Query(False, description="Вернуть следующий паттерн после id"),
+    current_id: Optional[int] = Query(None, include_in_schema=False),
+    another: int = Query(0, ge=0, le=1, include_in_schema=False),
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    base_query = db.query(LoadPattern).filter(LoadPattern.status == PatternStatus.published)
-
-    pattern = None
-    if another == 1 and current_id is not None:
-        pattern = base_query.filter(LoadPattern.id > current_id).order_by(LoadPattern.id).first()
-    if pattern is None:
-        pattern = base_query.order_by(LoadPattern.id).first()
-    if not pattern:
-        raise HTTPException(status_code=404, detail="Нет опубликованных паттернов")
-
+    pattern_id = id if id is not None else (current_id if another == 1 else None)
+    next_pattern = next or (id is None and another == 1)
+    pattern = _read_published_pattern(db, pattern_id, next_pattern)
     return _enrich_pattern(pattern, db, current_user)
+
+
+def _read_published_pattern(db: Session, pattern_id: int | None, next_pattern: bool) -> LoadPattern:
+    ordered = db.query(LoadPattern).filter(LoadPattern.status == PatternStatus.published).order_by(LoadPattern.id)
+    if pattern_id is None:
+        pattern = ordered.first()
+    elif next_pattern:
+        pattern = ordered.filter(LoadPattern.id > pattern_id).first() or ordered.first()
+    else:
+        pattern = ordered.filter(LoadPattern.id == pattern_id).first()
+    if not pattern:
+        raise HTTPException(status_code=404, detail="Опубликованный паттерн не найден")
+    return pattern
 
 
 @router.get(
@@ -128,9 +139,16 @@ def get_draft(
 
 
 @router.get(
+    "/attributes", response_model=list[PatternAttributeResponse], operation_id="listPatternAttributes",
+    summary="Получить список атрибутов для нового паттерна",
+)
+def list_pattern_attributes(db: Session = Depends(get_db)):
+    return _attribute_values(db, None)
+
+
+@router.get(
     "/{pattern_id}", response_model=PatternResponse, operation_id="getPattern",
-    summary="Получить паттерн по ID (или следующий через next=true)",
-    description="Доступно без авторизации для опубликованных записей. Чужой черновик недоступен.",
+    include_in_schema=False,
 )
 def get_pattern(
     pattern_id: int,
@@ -138,20 +156,11 @@ def get_pattern(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    if next:
-        pattern = db.query(LoadPattern).filter(
-            LoadPattern.status == PatternStatus.published,
-            LoadPattern.id > pattern_id
-        ).order_by(LoadPattern.id).first()
-        if not pattern:
-            pattern = db.query(LoadPattern).filter(
-                LoadPattern.status == PatternStatus.published
-            ).order_by(LoadPattern.id).first()
-        if not pattern:
-            raise HTTPException(status_code=404, detail="Нет опубликованных паттернов")
-        return _enrich_pattern(pattern, db, current_user)
-
-    return _enrich_pattern(_get_visible_pattern(db, pattern_id, current_user), db, current_user)
+    pattern = (
+        _read_published_pattern(db, pattern_id, next_pattern=True)
+        if next else _get_visible_pattern(db, pattern_id, current_user)
+    )
+    return _enrich_pattern(pattern, db, current_user)
 
 
 def _get_visible_pattern(db: Session, pattern_id: int, current_user: User | None) -> LoadPattern:
@@ -166,7 +175,7 @@ def _get_visible_pattern(db: Session, pattern_id: int, current_user: User | None
     return pattern
 
 
-def _attribute_values(db: Session, pattern_id: int) -> list[PatternAttributeResponse]:
+def _attribute_values(db: Session, pattern_id: int | None) -> list[PatternAttributeResponse]:
     rows = db.query(PatternAttribute.id, PatternAttribute.name, PatternAttributeValue.value).outerjoin(
         PatternAttributeValue,
         and_(
@@ -193,35 +202,20 @@ def get_pattern_attributes(
     return _attribute_values(db, pattern_id)
 
 
-@router.patch(
-    "/{pattern_id}/attributes",
-    response_model=list[PatternAttributeResponse],
-    operation_id="updatePatternAttributes",
-    summary="Изменить значения атрибутов своего паттерна",
-    description="Передайте изменённые значения. null или пустая строка очищает значение, сохраняя определение атрибута.",
-)
-def update_pattern_attributes(
-    pattern_id: int,
-    changes: list[PatternAttributeChange],
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    pattern = db.query(LoadPattern).filter(
-        LoadPattern.id == pattern_id,
-        LoadPattern.status != PatternStatus.deleted,
-    ).with_for_update().first()
-    if not pattern:
-        raise HTTPException(status_code=404, detail="Паттерн не найден")
-    if pattern.creator_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Только владелец может менять атрибуты паттерна")
-
+def _resolve_attribute_updates(db: Session, changes: list[PatternAttributeChange]) -> dict[int, str]:
     updates = {change.attribute_id: (change.value or "").strip() for change in changes}
     if len(updates) != len(changes):
         raise HTTPException(status_code=422, detail="Атрибут указан несколько раз")
-    known_ids = {id_ for (id_,) in db.query(PatternAttribute.id).filter(PatternAttribute.id.in_(updates)).all()}
-    if updates.keys() - known_ids:
-        raise HTTPException(status_code=422, detail="Атрибут не найден")
+    if updates:
+        known_ids = {id_ for (id_,) in db.query(PatternAttribute.id).filter(PatternAttribute.id.in_(updates)).all()}
+        if updates.keys() - known_ids:
+            raise HTTPException(status_code=422, detail="Атрибут не найден")
+    return updates
 
+
+def _apply_attribute_updates(db: Session, pattern_id: int, updates: dict[int, str]) -> None:
+    if not updates:
+        return
     existing = {
         row.attribute_id: row
         for row in db.query(PatternAttributeValue).filter(
@@ -238,6 +232,31 @@ def update_pattern_attributes(
             db.add(PatternAttributeValue(pattern_id=pattern_id, attribute_id=attribute_id, value=value))
         else:
             row.value = value
+
+
+@router.patch(
+    "/{pattern_id}/attributes",
+    response_model=list[PatternAttributeResponse],
+    operation_id="updatePatternAttributes",
+    summary="Заполнить значения атрибутов своего паттерна",
+    description="Передайте ID атрибута из справочника и значение. null или пустая строка очищает значение.",
+)
+def update_pattern_attributes(
+    pattern_id: int,
+    changes: list[PatternAttributeChange],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    pattern = db.query(LoadPattern).filter(
+        LoadPattern.id == pattern_id,
+        LoadPattern.status != PatternStatus.deleted,
+    ).with_for_update().first()
+    if not pattern:
+        raise HTTPException(status_code=404, detail="Паттерн не найден")
+    if pattern.creator_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Только владелец может менять атрибуты паттерна")
+
+    _apply_attribute_updates(db, pattern_id, _resolve_attribute_updates(db, changes))
     db.commit()
     return _attribute_values(db, pattern_id)
 
@@ -249,32 +268,39 @@ def update_pattern_attributes(
     summary="Создать черновик паттерна",
     description="Требуется авторизация. creator_id проставляется автоматически из сессии, с клиента не принимается.",
 )
-async def create_pattern(
+def create_pattern(
     pattern_name: str = Form(...),
     description: Optional[str] = Form(None),
     use_case: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
     video: Optional[UploadFile] = File(None),
+    attributes: str | None = Form(None, description="JSON-массив значений с attribute_id."),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    db.query(User.id).filter(User.id == current_user.id).with_for_update().scalar()
     existing = db.query(LoadPattern).filter(
         LoadPattern.creator_id == current_user.id,
         LoadPattern.status == PatternStatus.draft
     ).first()
     if existing:
         raise HTTPException(status_code=400, detail="У вас уже есть черновик. Опубликуйте или удалите его.")
+    try:
+        changes = _attribute_changes_json.validate_json(attributes) if attributes is not None else []
+    except ValidationError as error:
+        raise HTTPException(status_code=422, detail="Некорректный список атрибутов") from error
+    updates = _resolve_attribute_updates(db, changes)
 
     image_url = None
     video_url = None
 
     if image and image.filename:
-        img_bytes = await image.read()
+        img_bytes = image.file.read()
         fname = generate_latin_filename(image.filename)
         image_url = upload_file(img_bytes, fname, image.content_type or "image/jpeg")
 
     if video and video.filename:
-        vid_bytes = await video.read()
+        vid_bytes = video.file.read()
         fname = generate_latin_filename(video.filename)
         video_url = upload_file(vid_bytes, fname, video.content_type or "video/mp4")
 
@@ -292,6 +318,12 @@ async def create_pattern(
         video_url=video_url,
     )
     db.add(new_pattern)
+    if updates:
+        db.flush()
+        db.add_all(
+            PatternAttributeValue(pattern_id=new_pattern.id, attribute_id=attribute_id, value=value)
+            for attribute_id, value in updates.items() if value
+        )
     db.commit()
     db.refresh(new_pattern)
     return _enrich_pattern(new_pattern, db, current_user)
@@ -308,19 +340,21 @@ def publish_pattern(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    pattern = db.query(LoadPattern).filter(LoadPattern.id == pattern_id).first()
+    pattern = db.query(LoadPattern).filter(LoadPattern.id == pattern_id).with_for_update().first()
     if not pattern:
         raise HTTPException(status_code=404, detail="Паттерн не найден")
     if pattern.creator_id != current_user.id:
         raise HTTPException(status_code=403, detail="Только владелец может публиковать")
     if pattern.status != PatternStatus.draft:
         raise HTTPException(status_code=400, detail="Публиковать можно только черновики")
+    _apply_attribute_updates(db, pattern_id, _resolve_attribute_updates(db, data.attributes or []))
 
     if data.pattern_name:
         pattern.pattern_name = data.pattern_name
     pattern.requests_per_second = data.requests_per_second
     pattern.peak_multiplier = data.peak_multiplier
     pattern.duration_hours = data.duration_hours
+    pattern.request_count_stddev = data.request_count_stddev
     pattern.description = data.description or pattern.description
     pattern.use_case = data.use_case or pattern.use_case
     pattern.base_cpu_cores = data.base_cpu_cores

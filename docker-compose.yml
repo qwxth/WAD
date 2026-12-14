@@ -17,7 +17,7 @@ services:
     container_name: postgres_db
     image: postgres:15-alpine
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${LOADFORECAST_PG_PORT:-5432}:5432"
     environment:
       POSTGRES_USER: loadforecast
       POSTGRES_PASSWORD: loadforecast123

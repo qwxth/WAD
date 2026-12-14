@@ -1,0 +1,241 @@
+{
+  "info": {
+    "name": "ЛР-7 LoadForecast · HTTPS по LAN и РК",
+    "description": "Откройте LAN-версию LoadForecast на iPhone. Для проверки тем же API в Postman импортируйте публичный root.crt в настройках CA Certificates и укажите адрес ноутбука. Вход создаёт cookie, Postman отправляет её автоматически. pattern_id — ID своей опубликованной карточки или черновика, attribute_id — ID существующего атрибута из запроса справочника.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://192.168.1.17:8443"
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "pattern_id",
+      "value": ""
+    },
+    {
+      "key": "attribute_id",
+      "value": ""
+    },
+    {
+      "key": "other_pattern_id",
+      "value": ""
+    },
+    {
+      "key": "attribute_value",
+      "value": "Реверс-прокси"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 POST вход по LAN",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/users/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 GET первый паттерн",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns/feed"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"first_id\", pm.response.json().id);",
+              "pm.test(\"Паттерн опубликован\", () => pm.expect(pm.response.json().status).to.eql(\"published\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 GET следующий паттерн",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns/feed?id={{first_id}}&next=true"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 GET названия атрибутов",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns/attributes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 PATCH заполнить значение своего паттерна",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/load_patterns/{{pattern_id}}/attributes",
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"attribute_id\": {{attribute_id}},\n    \"value\": \"{{attribute_value}}\"\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Значение сохранено\", () => pm.expect(pm.response.json().find(r => r.attribute_id === Number(pm.variables.get(\"attribute_id\"))).value).to.eql(pm.variables.get(\"attribute_value\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 GET значения своего паттерна",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns/{{pattern_id}}/attributes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 GET значения другой карточки",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns/{{other_pattern_id}}/attributes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 POST выход",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/users/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 GET черновик после выхода",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns/draft"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

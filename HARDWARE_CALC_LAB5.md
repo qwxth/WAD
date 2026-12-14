@@ -15,11 +15,13 @@
 
 | Таблица | Состав строки | Размер |
 | --- | --- | ---: |
-| `load_patterns` | `id`, `expected_request_count`, `average_request_count`, `requests_per_second`, `duration_hours`, `base_cpu_cores`, `base_ram_gb`, `creator_id` по 4; `peak_multiplier` 8; `status` 4; `created_at`, `updated_at`, `published_at` по 8; `pattern_name` 400; `pattern_code` 200; `use_case` 800; `image_url`, `video_url` по 2000; `description` 2000 | 7468 |
+| `load_patterns` | `id`, `expected_request_count`, `average_request_count`, `requests_per_second`, `duration_hours`, `base_cpu_cores`, `base_ram_gb`, `creator_id` по 4. `peak_multiplier` и `request_count_stddev` по 8. `status` 4. Три даты по 8. `pattern_name` 400, `pattern_code` 200, `use_case` 800, `image_url`, `video_url` и `description` по 2000 | 7476 |
 | `pattern_likes` | `id`, `user_id`, `pattern_id` по 4; `created_at` 8 | 20 |
 | `users` | `id` 4; `username` 200; `email` 400; `password_hash` 1020; `created_at` 8 | 1632 |
+| `pattern_attributes` | `id` 4, `name` 400 | 404 |
+| `pattern_attribute_values` | `id`, `pattern_id`, `attribute_id` по 4, `value` 2000 | 2012 |
 
-- Паттерн с тремя лайками: `7468 + 3 × 20 = 7528` байт. В год `157 × 365 = 57 305` паттернов, около `0,402` ГиБ полезных данных.
-- БД за 5 лет: `2 × (5 × 57 305 × 7528 + 157 × 1632) / 1024³ ≈ 4,02` ГиБ. Гости без регистрации строк в `users` не создают.
+- Паттерн с тремя лайками и двумя записанными значениями атрибутов занимает `7476 + 3 × 20 + 2 × 2012 = 11 560` байт. В год публикуется `157 × 365 = 57 305` паттернов.
+- БД за 5 лет занимает `2 × (5 × 57 305 × 11 560 + 157 × 1632 + 2 × 404) / 1024³ ≈ 6,17` ГиБ.
 - MinIO за 5 лет: `157 × 365 × 5 × (1 + 5) / 1024 ≈ 1678,86` ГиБ при среднем фото 1 МиБ и видео 5 МиБ.
-- С 30 ГиБ для ОС и программ: `4,02 + 1678,86 + 30 ≈ 1712,88` ГиБ, около 1,84 ТБ. Для пятилетнего сценария выбран диск 2 ТБ, резервные копии хранятся отдельно.
+- С 30 ГиБ для ОС и программ получается `6,17 + 1678,86 + 30 ≈ 1715,03` ГиБ, около 1,84 ТБ. Для пятилетнего сценария выбран диск 2 ТБ. Резервные копии хранятся отдельно.

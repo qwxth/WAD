@@ -26,15 +26,22 @@ class UserResponse(BaseModel):
 
 
 # ========== PATTERN ==========
+class PatternAttributeChange(BaseModel):
+    attribute_id: int = Field(gt=0)
+    value: str | None = Field(max_length=500)
+
+
 class PatternPublishRequest(BaseModel):
     pattern_name: Optional[str] = None
     requests_per_second: int = Field(..., gt=0)
     peak_multiplier: float = Field(..., gt=0)
     duration_hours: int = Field(..., gt=0)
+    request_count_stddev: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     description: Optional[str] = ""
     use_case: Optional[str] = None
     base_cpu_cores: Optional[int] = None
     base_ram_gb: Optional[int] = None
+    attributes: list[PatternAttributeChange] | None = None
 
 
 class PatternResponse(BaseModel):
@@ -43,6 +50,7 @@ class PatternResponse(BaseModel):
     pattern_code: str
     status: str
     expected_request_count: Optional[int]
+    request_count_stddev: float | None = None
     average_request_count: Optional[int]
     requests_per_second: Optional[int]
     peak_multiplier: Optional[float]
@@ -73,11 +81,6 @@ class PatternAttributeResponse(BaseModel):
     attribute_id: int
     name: str
     value: str | None
-
-
-class PatternAttributeChange(BaseModel):
-    attribute_id: int = Field(gt=0)
-    value: str | None = Field(max_length=500)
 
 
 class LikeRequest(BaseModel):

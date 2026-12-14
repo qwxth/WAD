@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Text, Enum as SQLEnum, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Identity, Text, Enum as SQLEnum, UniqueConstraint
 from sqlalchemy.orm import relationship, declarative_base
 from datetime import datetime
 import enum
@@ -34,6 +34,7 @@ class LoadPattern(Base):
     status = Column(SQLEnum(PatternStatus), default=PatternStatus.draft, nullable=False)
 
     expected_request_count = Column(Integer, nullable=True)
+    request_count_stddev = Column(Float, nullable=True)
     average_request_count = Column(Integer, nullable=True)
 
     requests_per_second = Column(Integer, nullable=True)
@@ -81,7 +82,11 @@ class PatternAttribute(Base):
 
 class PatternAttributeValue(Base):
     __tablename__ = "pattern_attribute_values"
+    __table_args__ = (
+        UniqueConstraint("pattern_id", "attribute_id", name="uq_pattern_attribute_value"),
+    )
 
-    pattern_id = Column(Integer, ForeignKey("load_patterns.id"), primary_key=True)
-    attribute_id = Column(Integer, ForeignKey("pattern_attributes.id"), primary_key=True)
+    id = Column(Integer, Identity(), primary_key=True)
+    pattern_id = Column(Integer, ForeignKey("load_patterns.id"), nullable=False)
+    attribute_id = Column(Integer, ForeignKey("pattern_attributes.id"), nullable=False)
     value = Column(String(500), nullable=False)
