@@ -104,24 +104,6 @@
                         },
                         {
                           "_type": "ERDColumnView",
-                          "_id": "AAAAAAGiLz/iZBeLqvA=",
-                          "_parent": {
-                            "$ref": "AAAAAAGh5ZLtwNyC938="
-                          },
-                          "model": {
-                            "$ref": "9pGMBoQcRwS9xuKFbF++5Q=="
-                          },
-                          "lineColor": "#404040",
-                          "fontColor": "#171717",
-                          "font": "Arial;16;0",
-                          "parentStyle": true,
-                          "left": 29,
-                          "top": 95,
-                          "width": 430,
-                          "height": 16
-                        },
-                        {
-                          "_type": "ERDColumnView",
                           "_id": "AAAAAAGh5ZLt9OHbhOI=",
                           "_parent": {
                             "$ref": "AAAAAAGh5ZLtwNyC938="
@@ -135,24 +117,6 @@
                           "parentStyle": true,
                           "left": 29,
                           "top": 113,
-                          "width": 430,
-                          "height": 16
-                        },
-                        {
-                          "_type": "ERDColumnView",
-                          "_id": "AAAAAAGiLz/iZReOL9c=",
-                          "_parent": {
-                            "$ref": "AAAAAAGh5ZLtwNyC938="
-                          },
-                          "model": {
-                            "$ref": "lEbwIrLXToqfrci+G6Flig=="
-                          },
-                          "lineColor": "#404040",
-                          "fontColor": "#171717",
-                          "font": "Arial;16;0",
-                          "parentStyle": true,
-                          "left": 29,
-                          "top": 131,
                           "width": 430,
                           "height": 16
                         },
@@ -189,60 +153,6 @@
                           "parentStyle": true,
                           "left": 29,
                           "top": 167,
-                          "width": 430,
-                          "height": 16
-                        },
-                        {
-                          "_type": "ERDColumnView",
-                          "_id": "AAAAAAGh5ZLt9OHeSe8=",
-                          "_parent": {
-                            "$ref": "AAAAAAGh5ZLtwNyC938="
-                          },
-                          "model": {
-                            "$ref": "AAAAAAGh5ZLtv9x1Y+c="
-                          },
-                          "lineColor": "#404040",
-                          "fontColor": "#171717",
-                          "font": "Arial;16;0",
-                          "parentStyle": true,
-                          "left": 29,
-                          "top": 185,
-                          "width": 430,
-                          "height": 16
-                        },
-                        {
-                          "_type": "ERDColumnView",
-                          "_id": "AAAAAAGh5ZLt9OHhZ68=",
-                          "_parent": {
-                            "$ref": "AAAAAAGh5ZLtwNyC938="
-                          },
-                          "model": {
-                            "$ref": "AAAAAAGh5ZLtv9x2Wac="
-                          },
-                          "lineColor": "#404040",
-                          "fontColor": "#171717",
-                          "font": "Arial;16;0",
-                          "parentStyle": true,
-                          "left": 29,
-                          "top": 203,
-                          "width": 430,
-                          "height": 16
-                        },
-                        {
-                          "_type": "ERDColumnView",
-                          "_id": "AAAAAAGh5ZLt9OHklhg=",
-                          "_parent": {
-                            "$ref": "AAAAAAGh5ZLtwNyC938="
-                          },
-                          "model": {
-                            "$ref": "AAAAAAGh5ZLtv9x38gM="
-                          },
-                          "lineColor": "#404040",
-                          "fontColor": "#171717",
-                          "font": "Arial;16;0",
-                          "parentStyle": true,
-                          "left": 29,
-                          "top": 221,
                           "width": 430,
                           "height": 16
                         },
@@ -363,7 +273,7 @@
                       "left": 24,
                       "top": 54,
                       "width": 440,
-                      "height": 350
+                      "height": 213
                     }
                   ],
                   "lineColor": "#404040",
@@ -373,7 +283,7 @@
                   "left": 24,
                   "top": 28,
                   "width": 377,
-                  "height": 325,
+                  "height": 238,
                   "nameLabel": {
                     "$ref": "AAAAAAGh5ZLtwNyBmxc="
                   },
@@ -945,7 +855,7 @@
                       "parentStyle": true,
                       "showShadow": false,
                       "left": 486,
-                      "top": 424,
+                      "top": 375,
                       "width": 256,
                       "height": 16,
                       "text": "pattern_attributes"
@@ -974,7 +884,7 @@
                           "font": "Arial;16;0",
                           "parentStyle": true,
                           "left": 491,
-                          "top": 450,
+                          "top": 401,
                           "width": 246,
                           "height": 16
                         },
@@ -992,7 +902,7 @@
                           "font": "Arial;16;0",
                           "parentStyle": true,
                           "left": 491,
-                          "top": 468,
+                          "top": 419,
                           "width": 246,
                           "height": 16
                         }
@@ -1003,7 +913,7 @@
                       "parentStyle": true,
                       "showShadow": false,
                       "left": 486,
-                      "top": 445,
+                      "top": 396,
                       "width": 256,
                       "height": 44
                     }
@@ -1014,7 +924,7 @@
                   "parentStyle": false,
                   "showShadow": false,
                   "left": 486,
-                  "top": 419,
+                  "top": 370,
                   "width": 228,
                   "height": 66,
                   "nameLabel": {
@@ -1046,7 +956,7 @@
                       "parentStyle": true,
                       "showShadow": false,
                       "left": 24,
-                      "top": 414,
+                      "top": 365,
                       "width": 440,
                       "height": 16,
                       "text": "pattern_attribute_values"
@@ -1075,7 +985,7 @@
                           "font": "Arial;16;0",
                           "parentStyle": true,
                           "left": 29,
-                          "top": 440,
+                          "top": 391,
                           "width": 430,
                           "height": 16
                         },
@@ -1093,7 +1003,7 @@
                           "font": "Arial;16;0",
                           "parentStyle": true,
                           "left": 29,
-                          "top": 440,
+                          "top": 391,
                           "width": 430,
                           "height": 16
                         },
@@ -1111,7 +1021,7 @@
                           "font": "Arial;16;0",
                           "parentStyle": true,
                           "left": 29,
-                          "top": 458,
+                          "top": 409,
                           "width": 430,
                           "height": 16
                         },
@@ -1129,7 +1039,7 @@
                           "font": "Arial;16;0",
                           "parentStyle": true,
                           "left": 29,
-                          "top": 476,
+                          "top": 427,
                           "width": 430,
                           "height": 16
                         }
@@ -1140,7 +1050,7 @@
                       "parentStyle": true,
                       "showShadow": false,
                       "left": 24,
-                      "top": 435,
+                      "top": 386,
                       "width": 440,
                       "height": 62
                     }
@@ -1151,7 +1061,7 @@
                   "parentStyle": false,
                   "showShadow": false,
                   "left": 24,
-                  "top": 409,
+                  "top": 360,
                   "width": 377,
                   "height": 104,
                   "nameLabel": {
@@ -1246,7 +1156,7 @@
                   "tail": {
                     "$ref": "AAAAAAGh5ZLtv9yA1mc="
                   },
-                  "points": "213:353;213:409",
+                  "points": "213:266;213:360",
                   "nameLabel": {
                     "$ref": "AAAAAAGiLz/q2xn2tQw="
                   },
@@ -1342,7 +1252,7 @@
                   "tail": {
                     "$ref": "AAAAAAGiLz/q2xns7sU="
                   },
-                  "points": "486:455;401:455",
+                  "points": "486:406;401:406",
                   "nameLabel": {
                     "$ref": "AAAAAAGiLz/q2xn9VbI="
                   },
@@ -1445,34 +1355,12 @@
                 },
                 {
                   "_type": "ERDColumn",
-                  "_id": "9pGMBoQcRwS9xuKFbF++5Q==",
-                  "_parent": {
-                    "$ref": "AAAAAAGh5ZLtv9xr86I="
-                  },
-                  "name": "pattern_code",
-                  "type": "VARCHAR",
-                  "length": "50",
-                  "documentation": "NOT NULL."
-                },
-                {
-                  "_type": "ERDColumn",
                   "_id": "AAAAAAGh5ZLtv9x0xe4=",
                   "_parent": {
                     "$ref": "AAAAAAGh5ZLtv9xr86I="
                   },
                   "name": "description",
                   "type": "TEXT",
-                  "nullable": true
-                },
-                {
-                  "_type": "ERDColumn",
-                  "_id": "lEbwIrLXToqfrci+G6Flig==",
-                  "_parent": {
-                    "$ref": "AAAAAAGh5ZLtv9xr86I="
-                  },
-                  "name": "use_case",
-                  "type": "VARCHAR",
-                  "length": "200",
                   "nullable": true
                 },
                 {
@@ -1498,36 +1386,6 @@
                   "length": "500",
                   "nullable": true,
                   "documentation": "Необязательный файл по кнопке «Далее». NULL, если файл не передан."
-                },
-                {
-                  "_type": "ERDColumn",
-                  "_id": "AAAAAAGh5ZLtv9x1Y+c=",
-                  "_parent": {
-                    "$ref": "AAAAAAGh5ZLtv9xr86I="
-                  },
-                  "name": "requests_per_second",
-                  "type": "INTEGER",
-                  "nullable": true
-                },
-                {
-                  "_type": "ERDColumn",
-                  "_id": "AAAAAAGh5ZLtv9x2Wac=",
-                  "_parent": {
-                    "$ref": "AAAAAAGh5ZLtv9xr86I="
-                  },
-                  "name": "peak_multiplier",
-                  "type": "DOUBLE PRECISION",
-                  "nullable": true
-                },
-                {
-                  "_type": "ERDColumn",
-                  "_id": "AAAAAAGh5ZLtv9x38gM=",
-                  "_parent": {
-                    "$ref": "AAAAAAGh5ZLtv9xr86I="
-                  },
-                  "name": "duration_hours",
-                  "type": "INTEGER",
-                  "nullable": true
                 },
                 {
                   "_type": "ERDColumn",
@@ -1596,7 +1454,7 @@
                   "nullable": true
                 }
               ],
-              "documentation": "Вид предметных полей. Служебные столбцы average_request_count, updated_at, base_cpu_cores, base_ram_gb перечислены в РПЗ."
+              "documentation": "Поля паттерна по заданию и первичный ключ id. Описание дополнительных полей, используемых сервером, приведено в таблице 1 РПЗ."
             },
             {
               "_type": "ERDEntity",
