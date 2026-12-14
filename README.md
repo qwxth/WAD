@@ -22,12 +22,11 @@
 |---|-------|-----|---------------|-------------|------------|
 | 1 | GET | `/api/load_patterns` | Query: `max_expected`, `min_rps`, `max_rps`, `search`, `is_owner` | Список объектов + общее число найденных | Список опубликованных паттернов с фильтрацией |
 | 2 | POST | `/api/load_patterns` | multipart/form-data: `pattern_name` (обязательно), `description`, `use_case`, `image`, `video` (необязательно) | Созданный черновик | Создать новый черновик паттерна нагрузки |
-| 3 | GET | `/api/load_patterns/feed` | Query: `current_id`, `another` (0/1) | Один объект паттерна (не список) | Лента — одна случайная/следующая опубликованная запись |
+| 3 | GET | `/api/load_patterns/feed` | Query: `id`, `next` | Один объект паттерна | Первая, выбранная или следующая опубликованная запись |
 | 4 | GET | `/api/load_patterns/draft` | Без параметров, без ID в URL | Черновик текущего пользователя | Получить незавершённый черновик текущего пользователя |
-| 5 | GET | `/api/load_patterns/{pattern_id}` | Query: `next` (true/false) | Запрошенный или следующий объект | Получить паттерн по ID или следующий по кругу |
-| 6 | PUT | `/api/load_patterns/{pattern_id}/publish` | JSON: `requests_per_second`, `peak_multiplier`, `duration_hours`, `description` и др. | Опубликованный объект | Публикация черновика: `draft` → `published` |
-| 7 | DELETE | `/api/load_patterns/{pattern_id}` | — | Сообщение об успешном удалении | Логическое удаление собственного паттерна |
-| 8 | POST | `/api/load_patterns/{pattern_id}/like` | JSON: `value` (0/1) | Сообщение об изменении лайка | Поставить/снять лайк |
+| 5 | PUT | `/api/load_patterns/{pattern_id}/publish` | JSON: `requests_per_second`, `peak_multiplier`, `duration_hours`, `description` и др. | Опубликованный объект | Публикация черновика: `draft` → `published` |
+| 6 | DELETE | `/api/load_patterns/{pattern_id}` | — | Сообщение об успешном удалении | Логическое удаление собственного паттерна |
+| 7 | POST | `/api/load_patterns/{pattern_id}/like` | JSON: `value` (0/1) | Сообщение об изменении лайка | Поставить/снять лайк |
 
 Методы **1, 3, 4, 5** доступны без авторизации (гостю). Методы **2, 6, 7, 8** требуют авторизации через сессию, методы 6/7 доступны только автору записи.
 

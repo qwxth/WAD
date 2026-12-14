@@ -69,28 +69,33 @@ def list_patterns(
     return {"items": items, "total": len(items)}
 
 
-# ========== 2. GET лента — ВСЕГДА ОДНА ЗАПИСЬ (не массив!) ==========
-# another=0/1: 0 - первая опубликованная запись, 1 - следующая после current_id
+# 2. Лента. Один метод для первой, выбранной и следующей записи.
 @router.get("/feed", response_model=PatternResponse)
 def feed_patterns(
-    current_id: Optional[int] = Query(None, description="ID последней показанной записи"),
-    another: int = Query(0, ge=0, le=1, description="1 - показать другую запись"),
+    id: int | None = Query(None, gt=0),
+    next: bool = Query(False),
+    current_id: Optional[int] = Query(None, include_in_schema=False),
+    another: int = Query(0, ge=0, le=1, include_in_schema=False),
     db: Session = Depends(get_db),
 ):
     current_user = get_current_user(db)
-    base_query = db.query(LoadPattern).filter(LoadPattern.status == PatternStatus.published)
-
-    pattern = None
-    if another == 1 and current_id is not None:
-        pattern = base_query.filter(LoadPattern.id > current_id).order_by(LoadPattern.id).first()
-
-    if pattern is None:
-        pattern = base_query.order_by(LoadPattern.id).first()
-
-    if not pattern:
-        raise HTTPException(status_code=404, detail="Нет опубликованных паттернов")
-
+    pattern_id = id if id is not None else (current_id if another == 1 else None)
+    next_pattern = next or (id is None and another == 1)
+    pattern = _read_published_pattern(db, pattern_id, next_pattern)
     return _enrich_pattern(pattern, db, current_user)
+
+
+def _read_published_pattern(db: Session, pattern_id: int | None, next_pattern: bool) -> LoadPattern:
+    ordered = db.query(LoadPattern).filter(LoadPattern.status == PatternStatus.published).order_by(LoadPattern.id)
+    if pattern_id is None:
+        pattern = ordered.first()
+    elif next_pattern:
+        pattern = ordered.filter(LoadPattern.id > pattern_id).first() or ordered.first()
+    else:
+        pattern = ordered.filter(LoadPattern.id == pattern_id).first()
+    if not pattern:
+        raise HTTPException(status_code=404, detail="Опубликованный паттерн не найден")
+    return pattern
 
 
 # ========== 3. GET черновик (не более 1, без ID) ==========
@@ -106,8 +111,8 @@ def get_draft(db: Session = Depends(get_db)):
     return _enrich_pattern(draft, db, current_user)
 
 
-# ========== 4. GET по ID (?next=true — следующая запись ЧЕРЕЗ SQL, не через python-список) ==========
-@router.get("/{pattern_id}", response_model=PatternResponse)
+# Старый адрес для совместимости ранних клиентов.
+@router.get("/{pattern_id}", response_model=PatternResponse, include_in_schema=False)
 def get_pattern(
     pattern_id: int,
     next: bool = Query(default=False, description="Если true - вернуть следующий паттерн"),
@@ -116,21 +121,7 @@ def get_pattern(
     current_user = get_current_user(db)
 
     if next:
-        # Запрос в БД с учётом пропусков ID (soft-delete создаёт дыры)
-        pattern = db.query(LoadPattern).filter(
-            LoadPattern.status == PatternStatus.published,
-            LoadPattern.id > pattern_id
-        ).order_by(LoadPattern.id).first()
-
-        if not pattern:
-            # дошли до конца -> циклически на первую запись
-            pattern = db.query(LoadPattern).filter(
-                LoadPattern.status == PatternStatus.published
-            ).order_by(LoadPattern.id).first()
-
-        if not pattern:
-            raise HTTPException(status_code=404, detail="Нет опубликованных паттернов")
-
+        pattern = _read_published_pattern(db, pattern_id, next_pattern=True)
         return _enrich_pattern(pattern, db, current_user)
 
     pattern = db.query(LoadPattern).filter(

@@ -1,107 +1,109 @@
 {
   "info": {
-    "name": "LoadForecast API",
-    "description": "Коллекция запросов для лабораторной работы №3",
+    "name": "ЛР3 LoadForecast",
+    "description": "Десять методов ЛР-3. Получите первый и следующий паттерн одним запросом «GET лента». Для второго вызова включите оба параметра в Params. Значение first_id берётся из первого ответа. В Postman Desktop выберите файлы в Body → form-data. Подготовьте минимум два опубликованных паттерна и освободите черновик учебного пользователя. Для запуска текущего API нужен вход с cookie.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
       "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "demo_password",
+      "value": ""
     }
   ],
   "item": [
     {
-      "name": "01. GET список с фильтром",
+      "name": "01 GET список с фильтром",
       "request": {
         "method": "GET",
-        "url": {
-          "raw": "{{base_url}}/api/load_patterns?max_expected=200&min_rps=100",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "load_patterns"
-          ],
-          "query": [
-            {
-              "key": "max_expected",
-              "value": "200"
-            },
-            {
-              "key": "min_rps",
-              "value": "100"
-            }
-          ]
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns?min_rps=100&max_rps=1000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Паттерны опубликованы и соблюдают диапазон RPS\", () => { pm.expect(data.items.length).to.be.greaterThan(0); data.items.forEach(p => { pm.expect(p.status).to.eql(\"published\"); pm.expect(p.requests_per_second).to.be.within(100, 1000) }); });",
+              "console.log(JSON.stringify({total: data.total, items: data.items.map(p => ({id:p.id, pattern_name:p.pattern_name, requests_per_second:p.requests_per_second, status:p.status}))}));"
+            ]
+          }
         }
-      }
+      ]
     },
     {
-      "name": "02. POST создать паттерн (image+video)",
+      "name": "02 POST создать паттерн с медиа",
       "request": {
         "method": "POST",
-        "url": {
-          "raw": "{{base_url}}/api/load_patterns",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "load_patterns"
-          ]
-        },
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns",
         "body": {
           "mode": "formdata",
           "formdata": [
             {
               "key": "pattern_name",
-              "value": "Test Pattern",
-              "type": "text"
-            },
-            {
-              "key": "description",
-              "value": "Описание тестового паттерна",
-              "type": "text"
-            },
-            {
-              "key": "use_case",
-              "value": "Нагрузочное тестирование",
+              "value": "Паттерн для проверки ЛР-3",
               "type": "text"
             },
             {
               "key": "image",
-              "type": "file",
-              "src": []
+              "src": "static/img/uniform.jpg",
+              "type": "file"
             },
             {
               "key": "video",
-              "type": "file",
-              "src": []
+              "src": "static/img/default-pattern.mp4",
+              "type": "file"
             }
           ]
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Статус draft, ссылки на оба файла\", () => { pm.expect(data.status).to.eql(\"draft\"); pm.expect(data.image_url).to.match(/\\/pattern_[a-f0-9]+\\.jpg$/); pm.expect(data.video_url).to.match(/\\/pattern_[a-f0-9]+\\.mp4$/); });",
+              "pm.collectionVariables.set(\"pattern_id\", data.id)",
+              "console.log(JSON.stringify({id: data.id, status: data.status, image_url: data.image_url, video_url: data.video_url}));"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "03. GET черновик",
+      "name": "03 GET текущий черновик",
       "request": {
         "method": "GET",
-        "url": {
-          "raw": "{{base_url}}/api/load_patterns/draft",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "load_patterns",
-            "draft"
-          ]
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns/draft"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Получен свой черновик\", () => { pm.expect(data.status).to.eql(\"draft\"); pm.expect(String(data.id)).to.eql(pm.collectionVariables.get(\"pattern_id\").toString()); });",
+              "console.log(JSON.stringify({id:data.id, status:data.status, requests_per_second:data.requests_per_second}));"
+            ]
+          }
         }
-      }
+      ]
     },
     {
-      "name": "04. PUT публикация",
+      "name": "04 PUT публикация паттерна",
       "request": {
         "method": "PUT",
         "header": [
@@ -110,28 +112,37 @@
             "value": "application/json"
           }
         ],
-        "url": {
-          "raw": "{{base_url}}/api/load_patterns/4/publish",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "load_patterns",
-            "4",
-            "publish"
-          ]
-        },
+        "url": "{{base_url}}/api/load_patterns/{{pattern_id}}/publish",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"requests_per_second\": 1000,\n  \"peak_multiplier\": 2.5,\n  \"duration_hours\": 12,\n  \"description\": \"Обновлённое описание\",\n  \"base_cpu_cores\": 8,\n  \"base_ram_gb\": 16\n}"
+          "raw": "{\n  \"requests_per_second\": 1000,\n  \"peak_multiplier\": 2.5,\n  \"duration_hours\": 12,\n  \"description\": \"Проверка публикации паттерна.\",\n  \"base_cpu_cores\": 8,\n  \"base_ram_gb\": 16\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Паттерн опубликован, результат расчета 108 млн\", () => { pm.expect(data.status).to.eql(\"published\"); pm.expect(data.expected_request_count).to.eql(108000000); });",
+              "console.log(JSON.stringify({id:data.id, status:data.status, expected_request_count:data.expected_request_count}));"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "05. GET лента без ID (теперь ОДИН объект, не массив)",
+      "name": "05 GET лента",
       "request": {
         "method": "GET",
+        "header": [],
         "url": {
           "raw": "{{base_url}}/api/load_patterns/feed",
           "host": [
@@ -141,35 +152,40 @@
             "api",
             "load_patterns",
             "feed"
-          ]
-        }
-      }
-    },
-    {
-      "name": "06. GET лента по ID next=true",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "{{base_url}}/api/load_patterns/1?next=true",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "load_patterns",
-            "1"
           ],
           "query": [
             {
-              "key": "next",
-              "value": "true"
+              "key": "current_id",
+              "value": "{{first_id}}",
+              "disabled": true
+            },
+            {
+              "key": "another",
+              "value": "1",
+              "disabled": true
             }
           ]
+        },
+        "description": "Первый вызов: оба параметра выключены. Следующий вызов: включить current_id и another в Params."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Один опубликованный паттерн\", () => { pm.expect(data).to.be.an(\"object\"); pm.expect(data.status).to.eql(\"published\"); });",
+              "const next = pm.request.url.query.all().some(param => param.key === \"another\" && !param.disabled);",
+              "if (!next) pm.collectionVariables.set(\"first_id\", data.id);"
+            ]
+          }
         }
-      }
+      ]
     },
     {
-      "name": "07. POST поставить лайк",
+      "name": "06 POST поставить лайк",
       "request": {
         "method": "POST",
         "header": [
@@ -178,71 +194,54 @@
             "value": "application/json"
           }
         ],
-        "url": {
-          "raw": "{{base_url}}/api/load_patterns/2/like",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "load_patterns",
-            "2",
-            "like"
-          ]
-        },
+        "url": "{{base_url}}/api/load_patterns/{{pattern_id}}/like",
         "body": {
           "mode": "raw",
-          "raw": "{\"value\": 1}"
-        }
-      }
-    },
-    {
-      "name": "08. POST убрать лайк",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          "raw": "{\n  \"value\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
           }
-        ],
-        "url": {
-          "raw": "{{base_url}}/api/load_patterns/2/like",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "load_patterns",
-            "2",
-            "like"
-          ]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"value\": 0}"
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "console.log(JSON.stringify({message:data.message}));"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "09. DELETE удалить паттерн",
+      "name": "07 DELETE логическое удаление",
       "request": {
         "method": "DELETE",
-        "url": {
-          "raw": "{{base_url}}/api/load_patterns/3",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "load_patterns",
-            "3"
-          ]
+        "header": [],
+        "url": "{{base_url}}/api/load_patterns/{{pattern_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "console.log(JSON.stringify({message:data.message}));"
+            ]
+          }
         }
-      }
+      ]
     },
     {
-      "name": "10. POST регистрация",
+      "name": "08 POST регистрация",
       "request": {
         "method": "POST",
         "header": [
@@ -251,22 +250,98 @@
             "value": "application/json"
           }
         ],
-        "url": {
-          "raw": "{{base_url}}/api/users/register",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "users",
-            "register"
-          ]
-        },
+        "url": "{{base_url}}/api/users/register",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"newuser\",\n  \"email\": \"new@example.com\",\n  \"password\": \"secret123\"\n}"
+          "raw": "{\n  \"username\": \"wad_demo_{{demo_account_suffix}}\",\n  \"email\": \"wad.demo.{{demo_account_suffix}}@example.org\",\n  \"password\": \"{{registered_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const suffix = pm.variables.replaceIn('{{$guid}}').replace(/-/g, '');",
+              "pm.variables.set('demo_account_suffix', suffix);",
+              "const password = pm.variables.get('demo_password') || pm.variables.replaceIn('{{$guid}}');",
+              "pm.collectionVariables.set('registered_password', password);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Пароль отсутствует в ответе\", () => { pm.expect(data).not.to.have.property(\"password_hash\"); });",
+              "pm.collectionVariables.set(\"registered_username\", data.username)",
+              "console.log(JSON.stringify({id:data.id, username:data.username}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 POST заглушка входа ЛР-3",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/users/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{registered_username}}\",\n  \"password\": \"{{registered_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "console.log(JSON.stringify({message:data.message}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 POST заглушка выхода ЛР-3",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/users/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
     }
   ]
 }
